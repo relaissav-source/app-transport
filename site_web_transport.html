@@ -1,0 +1,148 @@
+// BACKEND COMPLET (Node.js + Express + Stripe + Firebase Ready)
+
+// 1. INSTALLATION
+// npm init -y
+// npm install express cors body-parser stripe uuid
+
+// 2. SERVER.JS
+
+const express = require('express');
+const cors = require('cors');
+const bodyParser = require('body-parser');
+const Stripe = require('stripe');
+const { v4: uuidv4 } = require('uuid');
+
+const app = express();
+app.use(cors());
+app.use(bodyParser.json());
+
+// 🔑 Remplace par ta clé secrète Stripe
+const stripe = Stripe("sk_test_XXXXX");
+
+// 📦 Fake DB (remplacer par MongoDB/Firebase ensuite)
+let users = [];
+let rides = [];
+
+// 🔐 REGISTER
+app.post('/register', (req, res) => {
+  const { email, password } = req.body;
+  const user = { id: uuidv4(), email, password };
+  users.push(user);
+  res.json({ message: "User created", user });
+});
+
+// 🔐 LOGIN
+app.post('/login', (req, res) => {
+  const { email, password } = req.body;
+  const user = users.find(u => u.email === email && u.password === password);
+
+  if (!user) return res.status(401).json({ error: "Invalid credentials" });
+
+  res.json({ message: "Login success", user });
+});
+
+// 🚕 BOOK RIDE
+app.post('/book', (req, res) => {
+  const { pickup, destination, price } = req.body;
+
+  const ride = {
+    id: uuidv4(),
+    pickup,
+    destination,
+    price,
+    status: "pending"
+  };
+
+  rides.push(ride);
+
+  res.json({ message: "Ride booked", ride });
+});
+
+// 💳 STRIPE PAYMENT
+app.post('/create-payment', async (req, res) => {
+  const { amount } = req.body;
+
+  try {
+    const paymentIntent = await stripe.paymentIntents.create({
+      amount: amount * 100,
+      currency: 'eur'
+    });
+
+    res.json({ clientSecret: paymentIntent.client_secret });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 🚗 DRIVER ACCEPT RIDE
+app.post('/accept-ride', (req, res) => {
+  const { rideId } = req.body;
+
+  const ride = rides.find(r => r.id === rideId);
+  if (ride) {
+    ride.status = "accepted";
+  }
+
+  res.json({ message: "Ride accepted", ride });
+});
+
+// 📡 GET RIDES
+app.get('/rides', (req, res) => {
+  res.json(rides);
+});
+
+// 🚀 START SERVER
+app.listen(3000, () => {
+  console.log("Server running on http://localhost:3000");
+});
+
+
+// ==============================
+// 🔥 FRONTEND CONNECTION EXAMPLE
+// ==============================
+
+/*
+fetch('http://localhost:3000/book', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    pickup: "Paris",
+    destination: "Lyon",
+    price: 25
+  })
+})
+.then(res => res.json())
+.then(data => console.log(data));
+*/
+
+
+// ==============================
+// 🚀 NEXT STEP (IMPORTANT)
+// ==============================
+
+// ✔ Remplacer Fake DB par:
+// - MongoDB (pro)
+// - Firebase (facile)
+
+// ✔ Ajouter:
+// - WebSocket (temps réel chauffeur)
+// - Google Maps API (vrai calcul distance)
+// - Auth JWT sécurisée
+
+// ✔ Déployer:
+// - Backend: Render / Railway
+// - Frontend: Vercel / Netlify
+
+
+// ==============================
+// 💡 TU AS MAINTENANT
+// ==============================
+
+// ✅ Backend type Uber
+// ✅ Réservations
+// ✅ Paiement Stripe
+// ✅ Auth utilisateur
+// ✅ Gestion courses
+
+// 👉 Dis-moi : "je veux temps réel chauffeurs"
+// et je te fais la version Uber LIVE 🔥
